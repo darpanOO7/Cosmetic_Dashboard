@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<title>Cosmetic Intelligence Dashboard — MTE</title>
+
+<!-- ========================================================= -->
+<!-- LIBRARIES -->
+<!-- ========================================================= -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+
+/* ========================================================= */
+/* ROOT */
+/* ========================================================= */
+
+:root{
+  --bg:#07090f;
+  --surface:#0d1018;
+  --card:#121520;
+  --border:#1e2436;
+  --border2:#283048;
+  --text:#e8edf5;
+  --muted:#5a6480;
+  --muted2:#8892aa;
+
+  --g1:#7fffb0;
+  --g2:#ff6b9d;
+  --g3:#5bc4ff;
+  --g4:#ffcf5b;
+  --g5:#c97bff;
+  --g6:#ff9632;
+
+  --radius:16px;
+  --radius-sm:10px;
+
+  --shadow:0 12px 40px rgba(0,0,0,.45);
+
+  --font-display:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+}
+
+/* ========================================================= */
+/* THEMES */
+/* ========================================================= */
+
+[data-theme="dark"]{
+  --bg:#07090f;
+  --surface:#0d1018;
+  --card:#121520;
+}
+
+[data-theme="neon"]{
+  --bg:#02060b;
+  --surface:#081018;
+  --card:#0b1420;
+
+  --g1:#00ffd0;
+  --g2:#ff00a6;
+  --g3:#00d0ff;
+  --g4:#fff000;
+  --g5:#c000ff;
+  --g6:#ff7a00;
+}
+
+[data-theme="midnight"]{
+  --bg:#0d0614;
+  --surface:#130b1e;
+  --card:#1b1228;
+}
+
+[data-theme="forest"]{
+  --bg:#08110b;
+  --surface:#0f1812;
+  --card:#132018;
+}
+
+/* ========================================================= */
+/* GLOBAL */
+/* ========================================================= */
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+html{
+  scroll-behavior:smooth;
+}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  overflow-x:hidden;
+  transition:.3s;
+}
+
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  opacity:.03;
+  background-image:
+    radial-gradient(circle at 20% 20%, white 0px, transparent 1px),
+    radial-gradient(circle at 80% 80%, white 0px, transparent 1px);
+  background-size:40px 40px;
+}
+
+/* ========================================================= */
+/* SCROLLBAR */
+/* ========================================================= */
+
+::-webkit-scrollbar{
+  width:6px;
+  height:6px;
+}
+
+::-webkit-scrollbar-thumb{
+  background:var(--border2);
+  border-radius:10px;
+}
+
+/* ========================================================= */
+/* HEADER */
+/* ========================================================= */
+
+header{
+  padding:28px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:20px;
+  flex-wrap:wrap;
+}
+
+header h1{
+  font-family:var(--font-display);
+  font-size:2rem;
+  color:var(--g1);
+}
+
+header p{
+  margin-top:8px;
+  color:var(--muted2);
+  font-size:.75rem;
+  font-family:var(--font-mono);
+}
+
+/* ========================================================= */
+/* BADGES */
+/* ========================================================= */
+
+.badges{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.badge{
+  border:1px solid var(--border2);
+  padding:5px 10px;
+  border-radius:999px;
+  font-size:.65rem;
+  font-family:var(--font-mono);
+}
+
+.b1{color:var(--g1);}
+.b2{color:var(--g2);}
+.b3{color:var(--g3);}
+.b4{color:var(--g4);}
+
+/* ========================================================= */
+/* THEME */
+/* ========================================================= */
+
+.theme-row{
+  margin-top:14px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.theme-btn{
+  width:26px;
+  height:26px;
+  border-radius:50%;
+  border:none;
+  cursor:pointer;
+  transition:.2s;
+}
+
+.theme-btn:hover{
+  transform:scale(1.15);
+}
+
+.th-dark{background:#111827;}
+.th-neon{background:#00ffd0;}
+.th-midnight{background:#7c3aed;}
+.th-forest{background:#16a34a;}
+
+/* ========================================================= */
+/* MAIN */
+/* ========================================================= */
+
+main{
+  max-width:1600px;
+  margin:auto;
+  padding:26px;
+}
+
+/* ========================================================= */
+/* SECTION */
+/* ========================================================= */
+
+.sec{
+  margin:20px 0 12px;
+  color:var(--muted2);
+  font-size:.72rem;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  font-family:var(--font-mono);
+}
+
+/* ========================================================= */
+/* KPI */
+/* ========================================================= */
+
+.kpis{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:14px;
+  margin-bottom:24px;
+}
+
+.kpi{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:18px;
+  transition:.25s;
+}
+
+.kpi:hover{
+  transform:translateY(-4px);
+}
+
+.kpi-lbl{
+  color:var(--muted);
+  font-size:.7rem;
+  text-transform:uppercase;
+  font-family:var(--font-mono);
+}
+
+.kpi-val{
+  font-size:2rem;
+  font-weight:700;
+  margin-top:6px;
+}
+
+.kpi-sub{
+  color:var(--muted2);
+  margin-top:4px;
+  font-size:.72rem;
+}
+
+/* ========================================================= */
+/* GRID */
+/* ========================================================= */
+
+.g2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:18px;
+  margin-bottom:20px;
+}
+
+@media(max-width:1000px){
+  .g2{
+    grid-template-columns:1fr;
+  }
+}
+
+/* ========================================================= */
+/* CARD */
+/* ========================================================= */
+
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:22px;
+}
+
+.card h3{
+  margin-bottom:16px;
+  font-family:var(--font-display);
+}
+
+/* ========================================================= */
+/* CONTROLS */
+/* ========================================================= */
+
+.ctrl{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-bottom:16px;
+}
+
+.ctrl input,
+.ctrl select{
+  background:var(--surface);
+  border:1px solid var(--border);
+  color:var(--text);
+  padding:10px 12px;
+  border-radius:10px;
+  outline:none;
+  min-width:140px;
+}
+
+.ctrl input:focus,
+.ctrl select:focus{
+  border-color:var(--g1);
+}
+
+/* ========================================================= */
+/* BUTTON */
+/* ========================================================= */
+
+.btn{
+  border:none;
+  padding:10px 18px;
+  border-radius:10px;
+  cursor:pointer;
+  font-weight:700;
+  transition:.2s;
+}
+
+.btn:hover{
+  opacity:.85;
+}
+
+.btn-primary{
+  background:var(--g1);
+  color:#000;
+}
+
+.btn-secondary{
+  background:var(--border);
+  color:white;
+}
+
+.btn-ai{
+  background:linear-gradient(135deg,var(--g5),var(--g2));
+  color:white;
+}
+
+/* ========================================================= */
+/* TABLE */
+/* ========================================================= */
+
+.tbl-wrap{
+  overflow:auto;
+  max-height:550px;
+  border-radius:12px;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+
+thead{
+  position:sticky;
+  top:0;
+  z-index:2;
+}
+
+thead th{
+  background:var(--surface);
+  padding:12px;
+  text-align:left;
+  font-size:.72rem;
+  border-bottom:1px solid var(--border);
+  font-family:var(--font-mono);
+}
+
+tbody td{
+  padding:10px 12px;
+  border-bottom:1px solid var(--border);
+  font-size:.82rem;
+}
+
+tbody tr:hover{
+  background:rgba(255,255,255,.03);
+}
+
+/* ========================================================= */
+/* PILLS */
+/* ========================================================= */
+
+.pill{
+  display:inline-block;
+  padding:3px 9px;
+  border-radius:999px;
+  font-size:.62rem;
+  font-family:var(--font-mono);
+}
+
+.pM{background:rgba(127,255,176,.1);color:var(--g1);}
+.pC{background:rgba(91,196,255,.1);color:var(--g3);}
+.pF{background:rgba(255,207,91,.1);color:var(--g4);}
+.pT{background:rgba(201,123,255,.1);color:var(--g5);}
+.pE{background:rgba(255,107,157,.1);color:var(--g2);}
+.pS{background:rgba(255,150,50,.1);color:var(--g6);}
+
+/* ========================================================= */
+/* RESULT */
+/* ========================================================= */
+
+.rinfo{
+  margin-bottom:12px;
+  color:var(--muted2);
+  font-size:.78rem;
+}
+
+/* ========================================================= */
+/* AI */
+/* ========================================================= */
+
+.ai-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:14px;
+  margin-top:16px;
+}
+
+.ai-card{
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:12px;
+  padding:14px;
+}
+
+.ai-brand{
+  font-size:.7rem;
+  color:var(--muted2);
+  font-family:var(--font-mono);
+}
+
+.ai-name{
+  font-weight:700;
+  margin:6px 0;
+}
+
+.ai-meta{
+  margin-top:10px;
+  display:flex;
+  justify-content:space-between;
+}
+
+/* ========================================================= */
+/* FOOTER */
+/* ========================================================= */
+
+footer{
+  text-align:center;
+  padding:28px;
+  color:var(--muted);
+  border-top:1px solid var(--border);
+  margin-top:30px;
+  font-size:.72rem;
+}
+
+/* ========================================================= */
+/* CHART */
+/* ========================================================= */
+
+.ch{
+  position:relative;
+  width:100%;
+  height:300px;
+}
+
+</style>
+</head>
+
+<body data-theme="dark">
+
+<!-- ========================================================= -->
+<!-- HEADER -->
+<!-- ========================================================= -->
+
+<header>
+
+<div>
+  <h1>💄 Cosmetic Intelligence Dashboard</h1>
+
+  <p>
+    Darpan P. Ingole · Roll No 38 · PDEA's COE Manjari Pune
+  </p>
+</div>
+
+<div>
+
+  <div class="badges">
+    <span class="badge b1" id="badgeProducts">1472 Products</span>
+    <span class="badge b2">6 Categories</span>
+    <span class="badge b3">CSV Connected</span>
+    <span class="badge b4">AI Engine</span>
+  </div>
+
+  <div class="theme-row">
+    <button class="theme-btn th-dark" onclick="setTheme('dark')"></button>
+    <button class="theme-btn th-neon" onclick="setTheme('neon')"></button>
+    <button class="theme-btn th-midnight" onclick="setTheme('midnight')"></button>
+    <button class="theme-btn th-forest" onclick="setTheme('forest')"></button>
+  </div>
+
+</div>
+
+</header>
+
+<main>
+
+<!-- ========================================================= -->
+<!-- KPI -->
+<!-- ========================================================= -->
+
+<div class="kpis">
+
+<div class="kpi">
+<div class="kpi-lbl">Total Products</div>
+<div class="kpi-val" id="kTotal">0</div>
+<div class="kpi-sub">Loaded from CSV</div>
+</div>
+
+<div class="kpi">
+<div class="kpi-lbl">Average Price</div>
+<div class="kpi-val" id="kPrice">$0</div>
+<div class="kpi-sub">Calculated dynamically</div>
+</div>
+
+<div class="kpi">
+<div class="kpi-lbl">Average Rating</div>
+<div class="kpi-val" id="kRating">0</div>
+<div class="kpi-sub">From dataset</div>
+</div>
+
+<div class="kpi">
+<div class="kpi-lbl">Highest Price</div>
+<div class="kpi-val" id="kHighest">$0</div>
+<div class="kpi-sub">Detected dynamically</div>
+</div>
+
+</div>
+
+<!-- ========================================================= -->
+<!-- CHARTS -->
+<!-- ========================================================= -->
+
+<div class="sec">Charts & Analytics</div>
+
+<div class="g2">
+
+<div class="card">
+<h3>📦 Products by Category</h3>
+<div class="ch">
+<canvas id="cLabel"></canvas>
+</div>
+</div>
+
+<div class="card">
+<h3>⭐ Ratings Distribution</h3>
+<div class="ch">
+<canvas id="cRating"></canvas>
+</div>
+</div>
+
+</div>
+
+<!-- ========================================================= -->
+<!-- AI -->
+<!-- ========================================================= -->
+
+<div class="sec">AI Recommendation Engine</div>
+
+<div class="card">
+
+<h3>🤖 Smart AI Recommendation Engine</h3>
+
+<div class="ctrl">
+
+<input id="aiSkin" placeholder="Skin Type">
+
+<input id="aiConcern" placeholder="Concern">
+
+<input id="aiBudget" type="number" placeholder="Budget">
+
+<select id="aiCat">
+<option value="">Any Category</option>
+<option>Moisturizer</option>
+<option>Cleanser</option>
+<option>Face Mask</option>
+<option>Treatment</option>
+<option>Eye cream</option>
+<option>Sun protect</option>
+</select>
+
+<button class="btn btn-ai" onclick="runAI()">
+Generate Recommendations
+</button>
+
+</div>
+
+<div id="aiOut"></div>
+
+</div>
+
+<!-- ========================================================= -->
+<!-- SEARCH -->
+<!-- ========================================================= -->
+
+<div class="sec">Search Engine</div>
+
+<div class="card">
+
+<h3>🔎 Product Search</h3>
+
+<div class="ctrl">
+
+<input id="sQ" placeholder="Search Product">
+
+<select id="sLabel">
+<option value="">All Categories</option>
+<option>Moisturizer</option>
+<option>Cleanser</option>
+<option>Face Mask</option>
+<option>Treatment</option>
+<option>Eye cream</option>
+<option>Sun protect</option>
+</select>
+
+<input id="sMin" type="number" placeholder="Min Price">
+<input id="sMax" type="number" placeholder="Max Price">
+
+<button class="btn btn-primary" onclick="doSearch()">SEARCH</button>
+
+<button class="btn btn-secondary" onclick="clearSearch()">CLEAR</button>
+
+</div>
+
+<div id="searchOut"></div>
+
+</div>
+
+<!-- ========================================================= -->
+<!-- INGREDIENT -->
+<!-- ========================================================= -->
+
+<div class="sec">Ingredient Search</div>
+
+<div class="card">
+
+<h3>🧬 Ingredient Intelligence</h3>
+
+<div class="ctrl">
+
+<input id="iQ" placeholder="Search Ingredient">
+
+<button class="btn btn-primary" onclick="doIng()">
+FIND PRODUCTS
+</button>
+
+</div>
+
+<div id="ingOut"></div>
+
+</div>
+
+<!-- ========================================================= -->
+<!-- DATASET -->
+<!-- ========================================================= -->
+
+<div class="sec">Full Dataset Explorer</div>
+
+<div class="card">
+
+<h3>📊 Dataset Explorer</h3>
+
+<div class="ctrl">
+
+<input id="dQ" placeholder="Search dataset..." oninput="renderDataset()">
+
+<select id="dCat" onchange="renderDataset()">
+<option value="">All Categories</option>
+<option>Moisturizer</option>
+<option>Cleanser</option>
+<option>Face Mask</option>
+<option>Treatment</option>
+<option>Eye cream</option>
+<option>Sun protect</option>
+</select>
+
+<select id="dSort" onchange="renderDataset()">
+<option value="rd">Rating Desc</option>
+<option value="ra">Rating Asc</option>
+<option value="pd">Price Desc</option>
+<option value="pa">Price Asc</option>
+</select>
+
+</div>
+
+<div class="tbl-wrap" id="datasetWrap"></div>
+
+</div>
+
+</main>
+
+<footer>
+Cosmetic Intelligence Dashboard · CSV Connected Version · 100% Dynamic
+</footer>
+
+<script>
+
+/* ========================================================= */
+/* GLOBALS */
+/* ========================================================= */
+
+let DS = [];
+
+let charts = {};
+
+/* ========================================================= */
+/* CATEGORY COLORS */
+/* ========================================================= */
+
+const pillMap = {
+  "Moisturizer":"pM",
+  "Cleanser":"pC",
+  "Face Mask":"pF",
+  "Treatment":"pT",
+  "Eye cream":"pE",
+  "Sun protect":"pS"
+};
+
+/* ========================================================= */
+/* THEME */
+/* ========================================================= */
+
+function setTheme(theme){
+
+  document.body.setAttribute("data-theme",theme);
+
+  localStorage.setItem("cosTheme",theme);
+
+  rebuildCharts();
+}
+
+(function(){
+
+  const saved = localStorage.getItem("cosTheme") || "dark";
+
+  document.body.setAttribute("data-theme",saved);
+
+})();
+
+/* ========================================================= */
+/* HELPERS */
+/* ========================================================= */
+
+function pill(label){
+
+  return `
+  <span class="pill ${pillMap[label] || 'pM'}">
+    ${label}
+  </span>
+  `;
+}
+
+function fPrice(v){
+
+  return `$${Number(v).toFixed(2)}`;
+}
+
+function fRank(v){
+
+  if(!v || isNaN(v)) return "—";
+
+  return `⭐ ${Number(v).toFixed(1)}`;
+}
+
+/* ========================================================= */
+/* LOAD CSV */
+/* ========================================================= */
+
+async function loadCSV(){
+
+  Papa.parse("Cosmetic_MTE.csv",{
+
+    download:true,
+
+    header:true,
+
+    skipEmptyLines:true,
+
+    complete:function(results){
+
+      DS = results.data.map(r=>({
+
+        Label:r.Label || r.label || "",
+
+        Brand:r.Brand || r.brand || "",
+
+        Name:r.Name || r.name || "",
+
+        Price:Number(r.Price || r.price || 0),
+
+        Rank:Number(r.Rank || r.rank || 0),
+
+        Ingredients:r.Ingredients || r.ingredients || "",
+
+        Combination:r.Combination || r.combination,
+
+        Dry:r.Dry || r.dry,
+
+        Normal:r.Normal || r.normal,
+
+        Oily:r.Oily || r.oily,
+
+        Sensitive:r.Sensitive || r.sensitive
+
+      }));
+
+      initDashboard();
+    },
+
+    error:function(err){
+
+      alert("CSV Loading Failed: " + err.message);
+    }
+
+  });
+}
+
+/* ========================================================= */
+/* INIT */
+/* ========================================================= */
+
+function initDashboard(){
+
+  updateKPIs();
+
+  buildCharts();
+
+  renderDataset();
+
+  buildTopSearch();
+
+  document.getElementById("badgeProducts").innerText =
+    `${DS.length} Products`;
+}
+
+/* ========================================================= */
+/* KPI */
+/* ========================================================= */
+
+function updateKPIs(){
+
+  const total = DS.length;
+
+  const avgPrice =
+    DS.reduce((a,b)=>a+b.Price,0)/total;
+
+  const avgRating =
+    DS.reduce((a,b)=>a+b.Rank,0)/total;
+
+  const highest =
+    Math.max(...DS.map(d=>d.Price));
+
+  document.getElementById("kTotal").innerText =
+    total.toLocaleString();
+
+  document.getElementById("kPrice").innerText =
+    "$"+avgPrice.toFixed(2);
+
+  document.getElementById("kRating").innerText =
+    avgRating.toFixed(2);
+
+  document.getElementById("kHighest").innerText =
+    "$"+highest.toFixed(0);
+}
+
+/* ========================================================= */
+/* CHARTS */
+/* ========================================================= */
+
+function buildCharts(){
+
+  Object.values(charts).forEach(c=>{
+    if(c) c.destroy();
+  });
+
+  const categories = {};
+
+  DS.forEach(r=>{
+
+    categories[r.Label] =
+      (categories[r.Label] || 0) + 1;
+  });
+
+  charts.label = new Chart(
+    document.getElementById("cLabel"),
+    {
+      type:"bar",
+
+      data:{
+        labels:Object.keys(categories),
+
+        datasets:[{
+          data:Object.values(categories),
+
+          backgroundColor:[
+            "#7fffb0",
+            "#5bc4ff",
+            "#ffcf5b",
+            "#c97bff",
+            "#ff6b9d",
+            "#ff9632"
+          ]
+        }]
+      },
+
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        plugins:{
+          legend:{display:false}
+        }
+      }
+    }
+  );
+
+  const ratingBuckets = [0,0,0,0,0];
+
+  DS.forEach(r=>{
+
+    const rr = Math.floor(r.Rank);
+
+    if(rr>=1 && rr<=5){
+      ratingBuckets[rr-1]++;
+    }
+  });
+
+  charts.rating = new Chart(
+    document.getElementById("cRating"),
+    {
+      type:"doughnut",
+
+      data:{
+        labels:["1⭐","2⭐","3⭐","4⭐","5⭐"],
+
+        datasets:[{
+          data:ratingBuckets,
+
+          backgroundColor:[
+            "#ff6b9d",
+            "#ff9632",
+            "#ffcf5b",
+            "#5bc4ff",
+            "#7fffb0"
+          ]
+        }]
+      },
+
+      options:{
+        responsive:true,
+        maintainAspectRatio:false
+      }
+    }
+  );
+}
+
+function rebuildCharts(){
+
+  setTimeout(buildCharts,200);
+}
+
+/* ========================================================= */
+/* SEARCH */
+/* ========================================================= */
+
+function doSearch(){
+
+  const q =
+    document.getElementById("sQ")
+    .value
+    .toLowerCase()
+    .trim();
+
+  const cat =
+    document.getElementById("sLabel").value;
+
+  const min =
+    parseFloat(document.getElementById("sMin").value) || 0;
+
+  const max =
+    parseFloat(document.getElementById("sMax").value) || 999999;
+
+  const res = DS.filter(r=>{
+
+    const qMatch =
+      !q ||
+      r.Brand.toLowerCase().includes(q) ||
+      r.Name.toLowerCase().includes(q);
+
+    const catMatch =
+      !cat || r.Label===cat;
+
+    const priceMatch =
+      r.Price>=min && r.Price<=max;
+
+    return qMatch && catMatch && priceMatch;
+  });
+
+  const out =
+    document.getElementById("searchOut");
+
+  if(!res.length){
+
+    out.innerHTML =
+      `<p class="rinfo">❌ No Results Found</p>`;
+
+    return;
+  }
+
+  let html = `
+  <p class="rinfo">
+    Found ${res.length} Results
+  </p>
+
+  <div class="tbl-wrap">
+  <table>
+
+  <thead>
+  <tr>
+    <th>Brand</th>
+    <th>Product</th>
+    <th>Category</th>
+    <th>Price</th>
+    <th>Rating</th>
+  </tr>
+  </thead>
+
+  <tbody>
+  `;
+
+  res.slice(0,150).forEach(r=>{
+
+    html += `
+    <tr>
+
+    <td>${r.Brand}</td>
+
+    <td>${r.Name}</td>
+
+    <td>${pill(r.Label)}</td>
+
+    <td>${fPrice(r.Price)}</td>
+
+    <td>${fRank(r.Rank)}</td>
+
+    </tr>
+    `;
+  });
+
+  html += `
+  </tbody>
+  </table>
+  </div>
+  `;
+
+  out.innerHTML = html;
+}
+
+function clearSearch(){
+
+  document.getElementById("sQ").value="";
+  document.getElementById("sLabel").value="";
+  document.getElementById("sMin").value="";
+  document.getElementById("sMax").value="";
+
+  document.getElementById("searchOut").innerHTML="";
+}
+
+/* ========================================================= */
+/* INGREDIENT SEARCH */
+/* ========================================================= */
+
+function doIng(){
+
+  const q =
+    document.getElementById("iQ")
+    .value
+    .toLowerCase()
+    .trim();
+
+  const out =
+    document.getElementById("ingOut");
+
+  if(!q){
+
+    out.innerHTML =
+      `<p class="rinfo">Enter Ingredient</p>`;
+
+    return;
+  }
+
+  const res = DS.filter(r=>
+    (r.Ingredients || "")
+    .toLowerCase()
+    .includes(q)
+  );
+
+  if(!res.length){
+
+    out.innerHTML =
+      `<p class="rinfo">❌ No Products Found</p>`;
+
+    return;
+  }
+
+  let html = `
+  <p class="rinfo">
+    Found ${res.length} Products
+  </p>
+
+  <div class="tbl-wrap">
+  <table>
+
+  <thead>
+  <tr>
+    <th>Brand</th>
+    <th>Product</th>
+    <th>Ingredient</th>
+  </tr>
+  </thead>
+
+  <tbody>
+  `;
+
+  res.slice(0,120).forEach(r=>{
+
+    html += `
+    <tr>
+
+    <td>${r.Brand}</td>
+
+    <td>${r.Name}</td>
+
+    <td>${r.Ingredients.substring(0,150)}...</td>
+
+    </tr>
+    `;
+  });
+
+  html += `
+  </tbody>
+  </table>
+  </div>
+  `;
+
+  out.innerHTML = html;
+}
+
+/* ========================================================= */
+/* DATASET */
+/* ========================================================= */
+
+function renderDataset(){
+
+  const q =
+    document.getElementById("dQ")
+    .value
+    .toLowerCase();
+
+  const cat =
+    document.getElementById("dCat").value;
+
+  const sort =
+    document.getElementById("dSort").value;
+
+  let rows = DS.filter(r=>{
+
+    const qMatch =
+      !q ||
+      r.Brand.toLowerCase().includes(q) ||
+      r.Name.toLowerCase().includes(q);
+
+    const catMatch =
+      !cat || r.Label===cat;
+
+    return qMatch && catMatch;
+  });
+
+  if(sort==="rd"){
+    rows.sort((a,b)=>b.Rank-a.Rank);
+  }
+
+  if(sort==="ra"){
+    rows.sort((a,b)=>a.Rank-b.Rank);
+  }
+
+  if(sort==="pd"){
+    rows.sort((a,b)=>b.Price-a.Price);
+  }
+
+  if(sort==="pa"){
+    rows.sort((a,b)=>a.Price-b.Price);
+  }
+
+  let html = `
+  <table>
+
+  <thead>
+  <tr>
+    <th>#</th>
+    <th>Brand</th>
+    <th>Product</th>
+    <th>Category</th>
+    <th>Price</th>
+    <th>Rating</th>
+  </tr>
+  </thead>
+
+  <tbody>
+  `;
+
+  rows.forEach((r,i)=>{
+
+    html += `
+    <tr>
+
+    <td>${i+1}</td>
+
+    <td>${r.Brand}</td>
+
+    <td>${r.Name}</td>
+
+    <td>${pill(r.Label)}</td>
+
+    <td>${fPrice(r.Price)}</td>
+
+    <td>${fRank(r.Rank)}</td>
+
+    </tr>
+    `;
+  });
+
+  html += `
+  </tbody>
+  </table>
+  `;
+
+  document.getElementById("datasetWrap").innerHTML =
+    html;
+}
+
+/* ========================================================= */
+/* AI ENGINE */
+/* ========================================================= */
+
+function runAI(){
+
+  const skin =
+    document.getElementById("aiSkin")
+    .value
+    .toLowerCase();
+
+  const concern =
+    document.getElementById("aiConcern")
+    .value
+    .toLowerCase();
+
+  const budget =
+    parseFloat(document.getElementById("aiBudget").value)
+    || 99999;
+
+  const cat =
+    document.getElementById("aiCat").value;
+
+  let res = DS.filter(r=>{
+
+    const budgetOk =
+      r.Price <= budget;
+
+    const catOk =
+      !cat || r.Label===cat;
+
+    const ing =
+      (r.Ingredients || "")
+      .toLowerCase();
+
+    const skinMatch =
+      !skin ||
+      ing.includes(skin);
+
+    const concernMatch =
+      !concern ||
+      ing.includes(concern);
+
+    return budgetOk &&
+           catOk &&
+           (skinMatch || concernMatch);
+  });
+
+  res.sort((a,b)=>b.Rank-a.Rank);
+
+  res = res.slice(0,8);
+
+  const out =
+    document.getElementById("aiOut");
+
+  if(!res.length){
+
+    out.innerHTML =
+      `<p class="rinfo">❌ No Recommendations Found</p>`;
+
+    return;
+  }
+
+  let html =
+    `<div class="ai-grid">`;
+
+  res.forEach(r=>{
+
+    html += `
+    <div class="ai-card">
+
+    <div class="ai-brand">
+      ${r.Brand}
+    </div>
+
+    <div class="ai-name">
+      ${r.Name}
+    </div>
+
+    <div>
+      ${pill(r.Label)}
+    </div>
+
+    <div class="ai-meta">
+
+      <span>${fPrice(r.Price)}</span>
+
+      <span>${fRank(r.Rank)}</span>
+
+    </div>
+
+    </div>
+    `;
+  });
+
+  html += `</div>`;
+
+  out.innerHTML = html;
+}
+
+/* ========================================================= */
+/* START */
+/* ========================================================= */
+
+loadCSV();
+
+</script>
+
+</body>
+</html>
